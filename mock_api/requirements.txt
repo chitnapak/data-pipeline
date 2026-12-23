@@ -1,0 +1,6 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+pandas==2.2.3
+pyarrow==18.1.0
+google-cloud-storage==2.19.0
+pydantic==2.10.3

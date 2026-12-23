@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >-
+      Daily partitioned incremental fact table of Olist orders at 1-row-per-order_id grain.
+      Uses insert_overwrite strategy for idempotent backfills.
+    columns:
+      - name: order_id
+        description: Primary key at 1-row-per-order_id grain.
+        tests:
+          - not_null
+          - unique
+      - name: customer_unique_id
+        description: Foreign key to dim_customers.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_unique_id
+      - name: order_date
+        description: Daily partition key.
+        tests:
+          - not_null
+      - name: order_status
+        description: Order lifecycle status.
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - created
+                - approved
+                - invoiced
+                - processing
+                - shipped
+                - delivered
+                - unavailable
+                - canceled
+      - name: order_total_value
+        description: Total order value (items price + freight).
+        tests:
+          - not_null
+
+  - name: dim_customers
+    description: Customer dimension table aggregated at customer_unique_id grain.
+    columns:
+      - name: customer_unique_id
+        description: Primary key representing a unique customer.
+        tests:
+          - not_null
+          - unique
+      - name: lifetime_orders
+        description: Total number of distinct orders placed by the customer.
+        tests:
+          - not_null
+      - name: lifetime_revenue
+        description: Cumulative order_total_value across all customer orders.
+        tests:
+          - not_null

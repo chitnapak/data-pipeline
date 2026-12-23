@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: >-
+      Cleaned and deduplicated Olist orders at 1-row-per-order_id grain.
+      Timestamps normalized from America/Sao_Paulo to UTC.
+    columns:
+      - name: order_id
+        description: Unique identifier for each order.
+        tests:
+          - not_null
+          - unique
+      - name: customer_id
+        description: Order-level customer identifier.
+        tests:
+          - not_null
+      - name: customer_unique_id
+        description: Person-level unique customer identifier.
+        tests:
+          - not_null
+      - name: order_status
+        description: Current lifecycle status of the order.
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - created
+                - approved
+                - invoiced
+                - processing
+                - shipped
+                - delivered
+                - unavailable
+                - canceled
+      - name: order_date
+        description: Partition date derived from order_purchase_timestamp.
+        tests:
+          - not_null
+      - name: order_total_value
+        description: Total order value (items price + freight).
+        tests:
+          - not_null

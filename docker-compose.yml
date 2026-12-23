@@ -1,0 +1,141 @@
+x-airflow-common: &airflow-common
+  build:
+    context: ./airflow
+    dockerfile: Dockerfile
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-airflow}:${POSTGRES_PASSWORD:-airflow}@postgres/${POSTGRES_DB:-airflow}
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY:-}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    GCP_PROJECT_ID: ${GCP_PROJECT_ID:-your-gcp-project-id}
+    GCP_LOCATION: ${GCP_LOCATION:-US}
+    GCS_BUCKET_NAME: ${GCS_BUCKET_NAME:-your-olist-elt-bucket}
+    GCS_MOCK_SOURCE_PREFIX: ${GCS_MOCK_SOURCE_PREFIX:-mock_source/orders}
+    GCS_RAW_PREFIX: ${GCS_RAW_PREFIX:-raw/orders}
+    BQ_DATASET_RAW: ${BQ_DATASET_RAW:-olist_raw}
+    BQ_DATASET_STAGING: ${BQ_DATASET_STAGING:-olist_staging}
+    BQ_DATASET_MARTS: ${BQ_DATASET_MARTS:-olist_marts}
+    BQ_RAW_ORDERS_TABLE: ${BQ_RAW_ORDERS_TABLE:-raw_orders}
+    GOOGLE_APPLICATION_CREDENTIALS: ${AIRFLOW_GOOGLE_APPLICATION_CREDENTIALS:-/opt/secrets/data-pipeline-air-dbt.json}
+    MOCK_API_BASE_URL: ${MOCK_API_BASE_URL:-http://mock-api:8000}
+    API_PAGE_SIZE: ${API_PAGE_SIZE:-200}
+    DBT_PROJECT_DIR: /opt/airflow/dbt_project
+    DBT_PROFILES_DIR: /opt/airflow/dbt_project
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags
+    - ./airflow/logs:/opt/airflow/logs
+    - ./dbt_project:/opt/airflow/dbt_project
+    - ./secrets:/opt/secrets:ro
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    mock-api:
+      condition: service_healthy
+  networks:
+    - elt-network
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-airflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airflow}
+      POSTGRES_DB: ${POSTGRES_DB:-airflow}
+    volumes:
+      - postgres-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-airflow} -d ${POSTGRES_DB:-airflow}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - elt-network
+
+  mock-api:
+    build:
+      context: ./mock_api
+      dockerfile: Dockerfile
+    environment:
+      GCS_BUCKET_NAME: ${GCS_BUCKET_NAME:-your-olist-elt-bucket}
+      GCS_MOCK_SOURCE_PREFIX: ${GCS_MOCK_SOURCE_PREFIX:-mock_source/orders}
+      GOOGLE_APPLICATION_CREDENTIALS: ${MOCK_API_GOOGLE_APPLICATION_CREDENTIALS:-/opt/secrets/data-pipeline-mockup.json}
+      MOCK_API_CACHE_MAXSIZE: ${MOCK_API_CACHE_MAXSIZE:-32}
+    volumes:
+      - ./secrets:/opt/secrets:ro
+    ports:
+      - "${MOCK_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - elt-network
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -euo pipefail
+        airflow db migrate
+        airflow users create \
+          --username "${AIRFLOW_ADMIN_USER:-admin}" \
+          --password "${AIRFLOW_ADMIN_PASSWORD:-admin}" \
+          --firstname "${AIRFLOW_ADMIN_FIRSTNAME:-Data}" \
+          --lastname "${AIRFLOW_ADMIN_LASTNAME:-Engineer}" \
+          --role Admin \
+          --email "${AIRFLOW_ADMIN_EMAIL:-admin@example.com}" || true
+    restart: "no"
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "${AIRFLOW_WEBSERVER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      mock-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      mock-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-db-volume:
+
+networks:
+  elt-network:
+    driver: bridge

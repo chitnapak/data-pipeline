@@ -1,0 +1,82 @@
+name: CI Lint & dbt Check
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  python-lint:
+    name: Python Lint (Ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ruff
+        run: pip install ruff==0.8.4
+
+      - name: Run Ruff check
+        run: ruff check mock_api airflow/dags scripts
+
+  sql-and-dbt-check:
+    name: SQLFluff & dbt Parse/Compile (Mock Profile)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install sqlfluff and dbt-bigquery
+        run: |
+          pip install \
+            sqlfluff==3.2.5 \
+            sqlfluff-templater-dbt==3.2.5 \
+            dbt-bigquery==1.8.3
+
+      - name: Create mock dbt profile (no GCP credentials required)
+        run: |
+          mkdir -p /tmp/mock_dbt_profile
+          cat <<'EOF' > /tmp/mock_dbt_profile/profiles.yml
+          olist_elt:
+            target: ci
+            outputs:
+              ci:
+                type: bigquery
+                method: oauth
+                project: mock-gcp-project
+                dataset: olist_staging
+                threads: 2
+                location: US
+                priority: interactive
+          EOF
+
+      - name: Install dbt packages & parse/compile
+        working-directory: dbt_project
+        env:
+          GCP_PROJECT_ID: mock-gcp-project
+          BQ_DATASET_RAW: olist_raw
+          BQ_DATASET_STAGING: olist_staging
+          DBT_PROFILES_DIR: /tmp/mock_dbt_profile
+        run: |
+          dbt deps
+          dbt parse
+          dbt compile --vars '{"target_date": "2017-10-02"}'
+
+      - name: Run SQLFluff lint
+        working-directory: dbt_project
+        env:
+          GCP_PROJECT_ID: mock-gcp-project
+          BQ_DATASET_RAW: olist_raw
+          BQ_DATASET_STAGING: olist_staging
+          DBT_PROFILES_DIR: /tmp/mock_dbt_profile
+        run: sqlfluff lint models --dialect bigquery --templater jinja

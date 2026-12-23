@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: olist_raw
+    description: Raw daily partitioned Olist orders loaded from GCS raw/ Parquet files.
+    database: "{{ env_var('GCP_PROJECT_ID', 'mock-gcp-project') }}"
+    schema: "{{ env_var('BQ_DATASET_RAW', 'olist_raw') }}"
+    tables:
+      - name: raw_orders
+        description: >-
+          1-row-per-order_id raw orders extracted from the Mock API.
+          Partitioned daily on order_date and clustered on customer_unique_id, order_status.
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: {count: 26, period: hour}
+          error_after: {count: 48, period: hour}

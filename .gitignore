@@ -1,0 +1,42 @@
+# Secrets & credentials
+secrets/*
+!secrets/.gitkeep
+*.json
+.env
+dbt_project/profiles.yml
+
+# Local Kaggle caches & downloaded datasets
+.kaggle/
+kaggle.json
+*.cache
+data/
+downloads/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Airflow runtime
+airflow/logs/
+airflow/plugins/
+airflow/*.db
+airflow/airflow.cfg
+airflow/webserver_config.py
+
+# dbt runtime
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+dbt_project/.user.yml
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
