@@ -32,7 +32,7 @@ The completed historical data window is **2016-09-04 through 2018-10-17**
 [docs/architecture.md](docs/architecture.md); verified backfill progress is
 tracked in [docs/progress.md](docs/progress.md).
 
-![](docs/Olist Batch ELT Data Pipeline-pic.jpeg)
+![Olist Batch ELT Data Pipeline architecture](./docs/Olist%20Batch%20ELT%20Data%20Pipeline-pic.jpeg)
 
 ## Key Features
 
