@@ -232,7 +232,7 @@ docker compose exec airflow-webserver airflow dags list-runs -d orders_daily_elt
 
 ### Connect Looker Studio
 
-1. Create a report in [Looker Studio](https://lookerstudio.google.com/).
+1. Create a report in [Looker Studio](https://datastudio.google.com/reporting/1b60c1ab-2fd0-4448-b0c2-cca9847b1a46).
 2. Add a BigQuery data source and select the `olist_marts` dataset.
 3. Connect to `fct_orders` and/or `dim_customers`.
 4. Add a date-range control bound to `fct_orders.order_date`. The fact table
