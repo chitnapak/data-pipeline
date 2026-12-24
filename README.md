@@ -34,6 +34,8 @@ tracked in [docs/progress.md](docs/progress.md).
 
 ![Olist Batch ELT Data Pipeline architecture](./docs/Olist%20Batch%20ELT%20Data%20Pipeline-pic.jpeg)
 
+👉 **[Click here to view dashboard on Data Studio](https://datastudio.google.com/reporting/1b60c1ab-2fd0-4448-b0c2-cca9847b1a46)**
+
 ## Key Features
 
 - **Repeatable daily ELT:** Airflow runs extraction, BigQuery loading, dbt
