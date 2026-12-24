@@ -32,16 +32,7 @@ The completed historical data window is **2016-09-04 through 2018-10-17**
 [docs/architecture.md](docs/architecture.md); verified backfill progress is
 tracked in [docs/progress.md](docs/progress.md).
 
-```text
-Kaggle Olist dataset
-  -> GCS mock_source/ (daily Parquet partitions)
-  -> Mock Orders API (FastAPI)
-  -> Airflow (extract and load orchestration)
-  -> GCS raw/ (daily Parquet landing files)
-  -> BigQuery (partitioned raw tables)
-  -> dbt (staging and marts)
-  -> Looker Studio
-```
+(docs/Olist Batch ELT Data Pipeline-pic.jpeg)
 
 ## Key Features
 
