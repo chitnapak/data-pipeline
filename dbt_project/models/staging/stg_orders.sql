@@ -1,7 +1,6 @@
 with source as (
     select *
     from {{ source('olist_raw', 'raw_orders') }}
-    where order_date = cast('{{ var("target_date") }}' as date)
 ),
 
 cleaned as (

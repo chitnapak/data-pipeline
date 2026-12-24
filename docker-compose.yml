@@ -18,7 +18,8 @@ x-airflow-common: &airflow-common
     BQ_DATASET_STAGING: ${BQ_DATASET_STAGING:-olist_staging}
     BQ_DATASET_MARTS: ${BQ_DATASET_MARTS:-olist_marts}
     BQ_RAW_ORDERS_TABLE: ${BQ_RAW_ORDERS_TABLE:-raw_orders}
-    GOOGLE_APPLICATION_CREDENTIALS: ${AIRFLOW_GOOGLE_APPLICATION_CREDENTIALS:-/opt/secrets/data-pipeline-air-dbt.json}
+    GOOGLE_APPLICATION_CREDENTIALS: ${AIRFLOW_GOOGLE_APPLICATION_CREDENTIALS:-/opt/secrets/copper-depot-airflow-dbt.json}
+    AIRFLOW_CONN_GOOGLE_CLOUD_DEFAULT: "google-cloud-platform://?extra__google_cloud_platform__key_path=${AIRFLOW_GOOGLE_APPLICATION_CREDENTIALS:-/opt/secrets/copper-depot-airflow-dbt.json}&extra__google_cloud_platform__project=${GCP_PROJECT_ID:-copper-depot-499708-g4}"
     MOCK_API_BASE_URL: ${MOCK_API_BASE_URL:-http://mock-api:8000}
     API_PAGE_SIZE: ${API_PAGE_SIZE:-200}
     DBT_PROJECT_DIR: /opt/airflow/dbt_project
@@ -62,7 +63,7 @@ services:
     environment:
       GCS_BUCKET_NAME: ${GCS_BUCKET_NAME:-your-olist-elt-bucket}
       GCS_MOCK_SOURCE_PREFIX: ${GCS_MOCK_SOURCE_PREFIX:-mock_source/orders}
-      GOOGLE_APPLICATION_CREDENTIALS: ${MOCK_API_GOOGLE_APPLICATION_CREDENTIALS:-/opt/secrets/data-pipeline-mockup.json}
+      GOOGLE_APPLICATION_CREDENTIALS: ${MOCK_API_GOOGLE_APPLICATION_CREDENTIALS:-/opt/secrets/copper-depot-mock.json}
       MOCK_API_CACHE_MAXSIZE: ${MOCK_API_CACHE_MAXSIZE:-32}
     volumes:
       - ./secrets:/opt/secrets:ro

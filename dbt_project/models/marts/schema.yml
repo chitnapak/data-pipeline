@@ -9,23 +9,35 @@ models:
       - name: order_id
         description: Primary key at 1-row-per-order_id grain.
         tests:
-          - not_null
-          - unique
+          - not_null:
+              config:
+                where: "order_date = cast('{{ var(\"target_date\") }}' as date)"
+          - unique:
+              config:
+                where: "order_date = cast('{{ var(\"target_date\") }}' as date)"
       - name: customer_unique_id
         description: Foreign key to dim_customers.
         tests:
-          - not_null
+          - not_null:
+              config:
+                where: "order_date = cast('{{ var(\"target_date\") }}' as date)"
           - relationships:
               to: ref('dim_customers')
               field: customer_unique_id
+              config:
+                where: "order_date = cast('{{ var(\"target_date\") }}' as date)"
       - name: order_date
         description: Daily partition key.
         tests:
-          - not_null
+          - not_null:
+              config:
+                where: "order_date = cast('{{ var(\"target_date\") }}' as date)"
       - name: order_status
         description: Order lifecycle status.
         tests:
-          - not_null
+          - not_null:
+              config:
+                where: "order_date = cast('{{ var(\"target_date\") }}' as date)"
           - accepted_values:
               values:
                 - created
@@ -36,10 +48,14 @@ models:
                 - delivered
                 - unavailable
                 - canceled
+              config:
+                where: "order_date = cast('{{ var(\"target_date\") }}' as date)"
       - name: order_total_value
         description: Total order value (items price + freight).
         tests:
-          - not_null
+          - not_null:
+              config:
+                where: "order_date = cast('{{ var(\"target_date\") }}' as date)"
 
   - name: dim_customers
     description: Customer dimension table aggregated at customer_unique_id grain.

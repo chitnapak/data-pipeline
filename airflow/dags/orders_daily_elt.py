@@ -202,7 +202,7 @@ with DAG(
         task_id="dbt_run",
         bash_command=(
             f"cd {DBT_PROJECT_DIR} && "
-            f"dbt deps --profiles-dir {DBT_PROFILES_DIR} && "
+            f"([ -d dbt_packages/dbt_utils ] || dbt deps --profiles-dir {DBT_PROFILES_DIR}) && "
             f"dbt run --profiles-dir {DBT_PROFILES_DIR} "
             "--vars '{\"target_date\": \"{{ ds }}\"}'"
         ),

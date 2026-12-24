@@ -9,5 +9,5 @@ olist_elt:
       threads: 4
       timeout_seconds: 300
       location: "{{ env_var('GCP_LOCATION', 'US') }}"
-      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS', '/opt/secrets/data-pipeline-air-dbt.json') }}"
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS', '/opt/secrets/copper-depot-airflow-dbt.json') }}"
       priority: interactive

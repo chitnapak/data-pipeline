@@ -22,7 +22,7 @@ models:
   olist_elt:
     staging:
       +materialized: view
-      +schema: staging
+      +schema: olist_staging
     marts:
       +materialized: table
-      +schema: marts
+      +schema: olist_marts
